@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
   <title>Time Tools</title>
   <style>
     body {
@@ -19,39 +19,33 @@
     }
 
     label {
-      display: block;
-      margin-top: 15px;
       font-weight: bold;
+      margin-bottom: 5px;
     }
 
-    input, select {
+    .time-selects {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .time-selects > div {
+      flex: 1 1 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    select {
       width: 100%;
-      padding: 10px;
+      padding: 8px;
       font-size: 16px;
-      margin-top: 5px;
       box-sizing: border-box;
     }
 
-    .radio-group {
-      display: flex;
-      justify-content: space-around;
-      margin-top: 10px;
-    }
-
-    .radio-group label {
-      font-weight: normal;
-    }
-
-.diff-inputs div {
-  flex: 1 1 45%;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-
-    .diff-inputs div {
-      flex: 1 1 45%;
+    /* For "Enter Time Difference" selectors use same style as others */
+    #timeConverter .time-selects.diff-inputs > div {
+      flex: 1 1 23%; /* roughly 4 equally wide vertical selects */
+      min-width: 60px;
     }
 
     button {
@@ -76,30 +70,32 @@
       background-color: #fff3cd;
       border: 1px solid #ffeeba;
       font-size: 18px;
+      word-break: break-word;
     }
 
     .hidden {
       display: none;
     }
 
-    @media (max-width: 600px) {
-      body {
-        padding: 10px;
-      }
+    .radio-group {
+      margin: 10px 0 15px 0;
+    }
 
-      button {
-        padding: 12px;
-      }
+    .radio-group label {
+      display: block;
+      margin-top: 5px;
+    }
 
-      .result {
-        font-size: 16px;
+    @media (max-width: 400px) {
+      #timeConverter .time-selects.diff-inputs > div {
+        flex: 1 1 45%;
+        min-width: auto;
       }
     }
   </style>
 </head>
 <body>
 
-<!-- Main Menu -->
 <div id="mainMenu">
   <h1>Welcome!</h1>
   <button onclick="showSection('timeTool')">🧮 Calculate Time Difference</button>
@@ -110,11 +106,11 @@
 <div id="timeTool" class="hidden">
   <h1>Timestamp Difference Checker</h1>
 
-  <label for="realTime">🟢 Real Time:</label>
-  <input type="datetime-local" id="realTime" step="1">
+  <label>🟢 Real Time:</label>
+  <div class="time-selects" id="realTimeSelects"></div>
 
-  <label for="computerTime">🖥️ Computer Time:</label>
-  <input type="datetime-local" id="computerTime" step="1">
+  <label>🖥️ Computer Time:</label>
+  <div class="time-selects" id="computerTimeSelects"></div>
 
   <button onclick="compareTimestamps()">Compare</button>
   <button onclick="goBackToMenu()">🔙 Back to Menu</button>
@@ -126,8 +122,8 @@
 <div id="timeConverter" class="hidden">
   <h1>Time Converter</h1>
 
-  <label for="inputRealTime">🟢 Enter Real Time:</label>
-  <input type="datetime-local" id="inputRealTime" step="1">
+  <label>🟢 Enter Real Time:</label>
+  <div class="time-selects" id="inputRealTimeSelects"></div>
 
   <label>🧭 Which is ahead?</label>
   <div class="radio-group">
@@ -135,26 +131,25 @@
     <label><input type="radio" name="direction" value="computerAhead"> Computer Time is ahead</label>
   </div>
 
-<label>⏱️ Enter Time Difference:</label>
-<div class="diff-inputs">
-  <div>
-    <label for="diffDays">Days:</label>
-    <input type="number" id="diffDays" min="0">
+  <label>⏱️ Enter Time Difference:</label>
+  <div class="time-selects diff-inputs">
+    <div>
+      <label>Days</label>
+      <select id="diffDays"></select>
+    </div>
+    <div>
+      <label>Hours</label>
+      <select id="diffHours"></select>
+    </div>
+    <div>
+      <label>Minutes</label>
+      <select id="diffMinutes"></select>
+    </div>
+    <div>
+      <label>Seconds</label>
+      <select id="diffSeconds"></select>
+    </div>
   </div>
-  <div>
-    <label for="diffHours">Hours:</label>
-    <input type="number" id="diffHours" min="0" max="23">
-  </div>
-  <div>
-    <label for="diffMinutes">Minutes:</label>
-    <input type="number" id="diffMinutes" min="0" max="59">
-  </div>
-  <div>
-    <label for="diffSeconds">Seconds:</label>
-    <input type="number" id="diffSeconds" min="0" max="59">
-  </div>
-</div>
-
 
   <button onclick="convertToComputerTime()">Calculate Computer Time</button>
   <button onclick="goBackToMenu()">🔙 Back to Menu</button>
@@ -162,148 +157,179 @@
   <div class="result" id="convertedResult"></div>
 </div>
 
+<script>
+let lastKnownDiffMs = null;
+let lastKnownDirection = "realAhead";
+
+function createTimeSelectors(containerId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = `
+    <div><label>Year</label><select id="${containerId}_year"></select></div>
+    <div><label>Month</label><select id="${containerId}_month"></select></div>
+    <div><label>Day</label><select id="${containerId}_day"></select></div>
+    <div><label>Hour</label><select id="${containerId}_hour"></select></div>
+    <div><label>Minute</label><select id="${containerId}_minute"></select></div>
+    <div><label>Second</label><select id="${containerId}_second"></select></div>
+  `;
+
+  const now = new Date();
+  const yearSelect = document.getElementById(`${containerId}_year`);
+  for (let y = now.getFullYear() - 5; y <= now.getFullYear() + 5; y++) {
+    yearSelect.add(new Option(y, y));
+  }
+  yearSelect.value = now.getFullYear();
+
+  const monthSelect = document.getElementById(`${containerId}_month`);
+  for (let m = 1; m <= 12; m++) monthSelect.add(new Option(m, m));
+  monthSelect.value = now.getMonth() + 1;
+
+  const daySelect = document.getElementById(`${containerId}_day`);
+  for (let d = 1; d <= 31; d++) daySelect.add(new Option(d, d));
+  daySelect.value = now.getDate();
+
+  const hourSelect = document.getElementById(`${containerId}_hour`);
+  for (let h = 0; h < 24; h++) hourSelect.add(new Option(h.toString().padStart(2, '0'), h));
+  hourSelect.value = now.getHours();
+
+  const minuteSelect = document.getElementById(`${containerId}_minute`);
+  for (let m = 0; m < 60; m++) minuteSelect.add(new Option(m.toString().padStart(2, '0'), m));
+  minuteSelect.value = now.getMinutes();
+
+  const secondSelect = document.getElementById(`${containerId}_second`);
+  for (let s = 0; s < 60; s++) secondSelect.add(new Option(s.toString().padStart(2, '0'), s));
+  secondSelect.value = now.getSeconds();
+}
+
+function createDiffSelectors() {
+  // Days: 0 to 9999
+  const days = document.getElementById("diffDays");
+  for (let d = 0; d <= 9999; d++) {
+    days.add(new Option(d, d));
+  }
+
+  // Hours: 0 to 23
+  const hours = document.getElementById("diffHours");
+  for (let h = 0; h <= 23; h++) {
+    hours.add(new Option(h.toString().padStart(2, '0'), h));
+  }
+
+  // Minutes: 0 to 59
+  const minutes = document.getElementById("diffMinutes");
+  for (let m = 0; m <= 59; m++) {
+    minutes.add(new Option(m.toString().padStart(2, '0'), m));
+  }
+
+  // Seconds: 0 to 59
+  const seconds = document.getElementById("diffSeconds");
+  for (let s = 0; s <= 59; s++) {
+    seconds.add(new Option(s.toString().padStart(2, '0'), s));
+  }
+}
+
+function getSelectedTime(containerId) {
+  const y = document.getElementById(`${containerId}_year`).value;
+  const mo = document.getElementById(`${containerId}_month`).value - 1;
+  const d = document.getElementById(`${containerId}_day`).value;
+  const h = document.getElementById(`${containerId}_hour`).value;
+  const mi = document.getElementById(`${containerId}_minute`).value;
+  const s = document.getElementById(`${containerId}_second`).value;
+  return new Date(y, mo, d, h, mi, s);
+}
+
+function showSection(id) {
+  document.getElementById("mainMenu").classList.add("hidden");
+  document.getElementById("timeTool").classList.add("hidden");
+  document.getElementById("timeConverter").classList.add("hidden");
+  document.getElementById(id).classList.remove("hidden");
+
+  if (id === "timeConverter" && lastKnownDiffMs !== null) {
+    fillTimeDifferenceInputs(lastKnownDiffMs, lastKnownDirection);
+  }
+}
+
+function goBackToMenu() {
+  showSection("mainMenu");
+}
+
+function compareTimestamps() {
+  const realTime = getSelectedTime("realTimeSelects");
+  const compTime = getSelectedTime("computerTimeSelects");
+  const result = document.getElementById("result");
+
+  const diffMs = realTime - compTime;
+  lastKnownDiffMs = Math.abs(diffMs);
+  lastKnownDirection = diffMs > 0 ? "realAhead" : "computerAhead";
+
+  const totalSeconds = Math.floor(Math.abs(diffMs) / 1000);
+  const days = Math.floor(totalSeconds / (60 * 60 * 24));
+  const hours = Math.floor((totalSeconds % (60 * 60 * 24)) / (60 * 60));
+  const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
+  const seconds = totalSeconds % 60;
+
+  const bigger = diffMs > 0 ? "Real Time" : "Computer Time";
+  const smaller = diffMs > 0 ? "Computer Time" : "Real Time";
+
+  result.innerHTML = `
+    🕓 <strong>${bigger}</strong> is later than <strong>${smaller}</strong><br><br>
+    🔁 Difference:<br>
+    <strong>${days}</strong> days, 
+    <strong>${hours}</strong> hours, 
+    <strong>${minutes}</strong> minutes, 
+    <strong>${seconds}</strong> seconds
+  `;
+}
+
+function fillTimeDifferenceInputs(ms, direction) {
+  const totalSeconds = Math.floor(ms / 1000);
+  const days = Math.floor(totalSeconds / (60 * 60 * 24));
+  const hours = Math.floor((totalSeconds % (60 * 60 * 24)) / (60 * 60));
+  const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
+  const seconds = totalSeconds % 60;
+
+  document.getElementById('diffDays').value = days;
+  document.getElementById('diffHours').value = hours;
+  document.getElementById('diffMinutes').value = minutes;
+  document.getElementById('diffSeconds').value = seconds;
+
+  document.querySelector(`input[name="direction"][value="${direction}"]`).checked = true;
+}
+
+function convertToComputerTime() {
+  const realTime = getSelectedTime("inputRealTimeSelects");
+  const diffDays = parseInt(document.getElementById("diffDays").value) || 0;
+  const diffHours = parseInt(document.getElementById("diffHours").value) || 0;
+  const diffMinutes = parseInt(document.getElementById("diffMinutes").value) || 0;
+  const diffSeconds = parseInt(document.getElementById("diffSeconds").value) || 0;
+  const direction = document.querySelector('input[name="direction"]:checked').value;
+  const output = document.getElementById("convertedResult");
+
+  const diffMs = ((diffDays * 86400) + (diffHours * 3600) + (diffMinutes * 60) + diffSeconds) * 1000;
+  const computerTime = direction === "realAhead" 
+    ? new Date(realTime.getTime() - diffMs)
+    : new Date(realTime.getTime() + diffMs);
+
+  // Format time components with leading zeros
+  const year = computerTime.getFullYear();
+  const month = (computerTime.getMonth() + 1).toString().padStart(2, '0');
+  const day = computerTime.getDate().toString().padStart(2, '0');
+  const hour = computerTime.getHours().toString().padStart(2, '0');
+  const minute = computerTime.getMinutes().toString().padStart(2, '0');
+  const second = computerTime.getSeconds().toString().padStart(2, '0');
+
+  output.innerHTML = `
+    🖥️ Calculated Computer Time:<br>
+    Year: <strong>${year}</strong><br>
+    Month: <strong>${month}</strong><br>
+    Day: <strong>${day}</strong><br>
+    Time: <strong>${hour}:${minute}:${second}</strong>
+  `;
+}
 
 
-  <script>
-    let lastKnownDiffMs = null; // Stores the time difference in milliseconds
-    let lastKnownDirection = "realAhead"; // Stores which was ahead
-
-    function showSection(sectionId) {
-      document.getElementById('mainMenu').classList.add('hidden');
-      document.getElementById('timeTool').classList.add('hidden');
-      document.getElementById('timeConverter').classList.add('hidden');
-      document.getElementById(sectionId).classList.remove('hidden');
-
-      if (sectionId === 'timeConverter' && lastKnownDiffMs !== null) {
-        fillTimeDifferenceInputs(lastKnownDiffMs, lastKnownDirection);
-      }
-    }
-
-    function goBackToMenu() {
-      showSection('mainMenu');
-    }
-
-    function compareTimestamps() {
-      const realTimeInput = document.getElementById("realTime").value;
-      const computerTimeInput = document.getElementById("computerTime").value;
-      const resultDiv = document.getElementById("result");
-
-      if (!realTimeInput || !computerTimeInput) {
-        resultDiv.innerHTML = "⚠️ Please enter both timestamps.";
-        return;
-      }
-
-      const realTime = new Date(realTimeInput);
-      const computerTime = new Date(computerTimeInput);
-
-      if (isNaN(realTime) || isNaN(computerTime)) {
-        resultDiv.innerHTML = "❌ Invalid date/time format.";
-        return;
-      }
-
-      const diffMs = realTime - computerTime;
-      lastKnownDiffMs = Math.abs(diffMs);
-      lastKnownDirection = diffMs > 0 ? "realAhead" : "computerAhead";
-
-      const totalSeconds = Math.floor(Math.abs(diffMs) / 1000);
-      const days = Math.floor(totalSeconds / (60 * 60 * 24));
-      const hours = Math.floor((totalSeconds % (60 * 60 * 24)) / (60 * 60));
-      const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
-      const seconds = Math.floor(totalSeconds % 60);
-
-      const bigger = diffMs > 0 ? "Real Time" : "Computer Time";
-      const smaller = diffMs > 0 ? "Computer Time" : "Real Time";
-
-      resultDiv.innerHTML = `
-        🕓 <strong>${bigger}</strong> is later than <strong>${smaller}</strong><br><br>
-        🔁 Difference:<br>
-        <strong>${days}</strong> days, 
-        <strong>${hours}</strong> hours, 
-        <strong>${minutes}</strong> minutes, 
-        <strong>${seconds}</strong> seconds
-      `;
-    }
-
-    function fillTimeDifferenceInputs(ms, direction) {
-      const totalSeconds = Math.floor(ms / 1000);
-      const days = Math.floor(totalSeconds / (60 * 60 * 24));
-      const hours = Math.floor((totalSeconds % (60 * 60 * 24)) / (60 * 60));
-      const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
-      const seconds = totalSeconds % 60;
-
-      document.getElementById('diffDays').value = days;
-      document.getElementById('diffHours').value = hours;
-      document.getElementById('diffMinutes').value = minutes;
-      document.getElementById('diffSeconds').value = seconds;
-
-      document.querySelector(`input[name="direction"][value="${direction}"]`).checked = true;
-    }
-
-    function convertToComputerTime() {
-      const realTimeInput = document.getElementById("inputRealTime").value;
-      const outputDiv = document.getElementById("convertedResult");
-
-      const days = parseInt(document.getElementById("diffDays").value) || 0;
-      const hours = parseInt(document.getElementById("diffHours").value) || 0;
-      const minutes = parseInt(document.getElementById("diffMinutes").value) || 0;
-      const seconds = parseInt(document.getElementById("diffSeconds").value) || 0;
-
-      const direction = document.querySelector('input[name="direction"]:checked').value;
-
-      if (!realTimeInput) {
-        outputDiv.innerHTML = "⚠️ Please enter the Real Time.";
-        return;
-      }
-
-      const realTime = new Date(realTimeInput);
-      if (isNaN(realTime)) {
-        outputDiv.innerHTML = "❌ Invalid Real Time format.";
-        return;
-      }
-
-      // Calculate total difference in milliseconds
-      const diffMs = 
-        ((days * 24 * 60 * 60) +
-        (hours * 60 * 60) +
-        (minutes * 60) +
-        seconds) * 1000;
-
-      // Depending on direction, add or subtract the difference
-      let computerTime;
-      if (direction === "realAhead") {
-        computerTime = new Date(realTime.getTime() - diffMs);
-      } else {
-        computerTime = new Date(realTime.getTime() + diffMs);
-      }
-
-      // Format output datetime-local string (without seconds decimals)
-      function toDatetimeLocal(dt) {
-        const pad = (num) => num.toString().padStart(2, "0");
-        const year = dt.getFullYear();
-        const month = pad(dt.getMonth() + 1);
-        const day = pad(dt.getDate());
-        const hour = pad(dt.getHours());
-        const minute = pad(dt.getMinutes());
-        const second = pad(dt.getSeconds());
-        return `${year}-${month}-${day}T${hour}:${minute}:${second}`;
-      }
-
-const year = computerTime.getFullYear();
-const month = (computerTime.getMonth() + 1).toString().padStart(2, '0'); // Months are 0-based
-const day = computerTime.getDate().toString().padStart(2, '0');
-const timeStr = computerTime.toTimeString().split(' ')[0]; // HH:MM:SS
-
-outputDiv.innerHTML = `
-  🖥️ Calculated Computer Time:<br>
-  <strong>Year:</strong> ${year}<br>
-  <strong>Month:</strong> ${month}<br>
-  <strong>Day:</strong> ${day}<br>
-  <strong>Time (HH:MM:SS):</strong> ${timeStr}
-`;
-
-
-    }
-  </script>
-
+createTimeSelectors("realTimeSelects");
+createTimeSelectors("computerTimeSelects");
+createTimeSelectors("inputRealTimeSelects");
+createDiffSelectors();
+</script>
 </body>
 </html>
