@@ -4,95 +4,106 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
   <title>Time Tools</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      padding: 20px;
-      max-width: 600px;
-      margin: auto;
-      background-color: #f4f4f4;
-    }
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    padding: 20px;
+    max-width: 600px;
+    margin: auto;
+    background-color: #f4f4f4;
+  }
 
-    h1 {
-      text-align: center;
-      margin-bottom: 30px;
-    }
+  h1 {
+    text-align: center;
+    margin-bottom: 30px;
+  }
 
-    label {
-      font-weight: bold;
-      margin-bottom: 5px;
-    }
+  label {
+    font-weight: bold;
+    font-size: 13px;
+    margin-bottom: 4px;
+    display: block;
+  }
 
-    .time-selects {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
+  .time-selects {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
 
-    .time-selects > div {
-      flex: 1 1 100%;
-      display: flex;
-      flex-direction: column;
-    }
+  .time-selects .row {
+    display: flex;
+    gap: 8px;
+  }
 
-    select {
-      width: 100%;
-      padding: 8px;
-      font-size: 16px;
-      box-sizing: border-box;
-    }
+  .time-selects .row > div {
+    flex: 1;
+    min-width: 60px;
+  }
 
-    /* For "Enter Time Difference" selectors use same style as others */
-    #timeConverter .time-selects.diff-inputs > div {
-      flex: 1 1 23%; /* roughly 4 equally wide vertical selects */
-      min-width: 60px;
-    }
+  .time-selects .row select {
+    width: 100%;
+    padding: 5px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
 
-    button {
-      margin-top: 25px;
-      width: 100%;
-      padding: 15px;
-      font-size: 16px;
-      background-color: #007bff;
-      color: white;
-      border: none;
-      border-radius: 5px;
-      cursor: pointer;
-    }
+#timeConverter .time-selects.diff-inputs {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  flex-wrap: nowrap; /* prevent wrapping to next line */
+}
 
-    button:hover {
-      background-color: #0056b3;
-    }
+#timeConverter .time-selects.diff-inputs > div {
+  flex: 0 0 70px;   /* fixed width smaller than before */
+  min-width: 60px;
+  margin-right: 5px; /* small spacing */
+  display: flex;
+  flex-direction: column;
+}
 
-    .result {
-      margin-top: 25px;
-      padding: 15px;
-      background-color: #fff3cd;
-      border: 1px solid #ffeeba;
-      font-size: 18px;
-      word-break: break-word;
-    }
+  button {
+    margin-top: 25px;
+    width: 100%;
+    padding: 15px;
+    font-size: 16px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+  }
 
-    .hidden {
-      display: none;
-    }
+  button:hover {
+    background-color: #0056b3;
+  }
 
-    .radio-group {
-      margin: 10px 0 15px 0;
-    }
+  .result {
+    margin-top: 25px;
+    padding: 15px;
+    background-color: #fff3cd;
+    border: 1px solid #ffeeba;
+    font-size: 18px;
+    word-break: break-word;
+  }
 
-    .radio-group label {
-      display: block;
-      margin-top: 5px;
-    }
+  .hidden {
+    display: none;
+  }
 
-    @media (max-width: 400px) {
-      #timeConverter .time-selects.diff-inputs > div {
-        flex: 1 1 45%;
-        min-width: auto;
-      }
-    }
-  </style>
+  .radio-group {
+    margin: 10px 0 15px 0;
+  }
+
+  .radio-group label {
+    display: block;
+    margin-top: 5px;
+  }
+
+
+</style>
 </head>
 <body>
 
@@ -104,7 +115,7 @@
 
 <!-- Timestamp Comparator Tool -->
 <div id="timeTool" class="hidden">
-  <h1>Timestamp Difference Checker</h1>
+  <h1>Calculate Time Difference</h1>
 
   <label>🟢 Real Time:</label>
   <div class="time-selects" id="realTimeSelects"></div>
@@ -164,12 +175,16 @@ let lastKnownDirection = "realAhead";
 function createTimeSelectors(containerId) {
   const container = document.getElementById(containerId);
   container.innerHTML = `
-    <div><label>Year</label><select id="${containerId}_year"></select></div>
-    <div><label>Month</label><select id="${containerId}_month"></select></div>
-    <div><label>Day</label><select id="${containerId}_day"></select></div>
-    <div><label>Hour</label><select id="${containerId}_hour"></select></div>
-    <div><label>Minute</label><select id="${containerId}_minute"></select></div>
-    <div><label>Second</label><select id="${containerId}_second"></select></div>
+    <div class="row date-row">
+      <div><label>Year</label><select id="${containerId}_year"></select></div>
+      <div><label>Month</label><select id="${containerId}_month"></select></div>
+      <div><label>Day</label><select id="${containerId}_day"></select></div>
+    </div>
+    <div class="row time-row">
+      <div><label>Hour</label><select id="${containerId}_hour"></select></div>
+      <div><label>Minute</label><select id="${containerId}_minute"></select></div>
+      <div><label>Second</label><select id="${containerId}_second"></select></div>
+    </div>
   `;
 
   const now = new Date();
@@ -199,6 +214,7 @@ function createTimeSelectors(containerId) {
   for (let s = 0; s < 60; s++) secondSelect.add(new Option(s.toString().padStart(2, '0'), s));
   secondSelect.value = now.getSeconds();
 }
+
 
 function createDiffSelectors() {
   // Days: 0 to 9999
@@ -270,7 +286,7 @@ function compareTimestamps() {
   const smaller = diffMs > 0 ? "Computer Time" : "Real Time";
 
   result.innerHTML = `
-    🕓 <strong>${bigger}</strong> is later than <strong>${smaller}</strong><br><br>
+    🕓 <strong>${bigger}</strong> is later than <strong>${smaller}</strong><br>
     🔁 Difference:<br>
     <strong>${days}</strong> days, 
     <strong>${hours}</strong> hours, 
