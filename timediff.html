@@ -117,6 +117,18 @@
 <div id="timeTool" class="hidden">
   <h1>Calculate Time Difference</h1>
 
+<div id="liveRealTime" class="result" style="background:#e8f4ff;border-color:#b8daff; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+  <div>
+    ⏳ Current Real Time:
+    <strong id="liveClock">--</strong>
+  </div>
+  <button onclick="applyLiveTime()" style="padding:8px 12px;font-size:14px;width:auto;">
+    Apply
+  </button>
+</div>
+
+
+
   <label>🟢 Real Time:</label>
   <div class="time-selects" id="realTimeSelects"></div>
 
@@ -341,11 +353,45 @@ function convertToComputerTime() {
   `;
 }
 
+function startLiveClock() {
+  function updateClock() {
+    const now = new Date();
+
+    const y = now.getFullYear();
+    const mo = (now.getMonth() + 1).toString().padStart(2, '0');
+    const d = now.getDate().toString().padStart(2, '0');
+    const h = now.getHours().toString().padStart(2, '0');
+    const mi = now.getMinutes().toString().padStart(2, '0');
+    const s = now.getSeconds().toString().padStart(2, '0');
+
+    document.getElementById("liveClock").textContent =
+      `${y}-${mo}-${d} ${h}:${mi}:${s}`;
+  }
+
+  updateClock();               // run immediately
+  setInterval(updateClock, 1000);
+}
+
+function applyLiveTime() {
+  const now = new Date();
+
+  document.getElementById("realTimeSelects_year").value = now.getFullYear();
+  document.getElementById("realTimeSelects_month").value = now.getMonth() + 1;
+  document.getElementById("realTimeSelects_day").value = now.getDate();
+
+  document.getElementById("realTimeSelects_hour").value = now.getHours();
+  document.getElementById("realTimeSelects_minute").value = now.getMinutes();
+  document.getElementById("realTimeSelects_second").value = now.getSeconds();
+}
+
+
 
 createTimeSelectors("realTimeSelects");
 createTimeSelectors("computerTimeSelects");
 createTimeSelectors("inputRealTimeSelects");
 createDiffSelectors();
+startLiveClock();
+
 </script>
 </body>
 </html>
